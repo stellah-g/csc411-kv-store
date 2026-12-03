@@ -1,0 +1,56 @@
+Cluster started: coordinator :5000, nodes :5001-5003, data in /tmp/kvstore-w0wu3k1t
+
+[PASS] T1 Normal operation
+  procedure: All nodes up; PUT, GET, update, GET student:101; then read each replica directly
+  expected:  Writes confirmed once a quorum of 2 acknowledges; GET returns latest value; all 3 replicas updated
+  actual:    PUT 200 acks=2; GET 200 'Stellah Mukuha'; update 200 acks=2; GET 200 'Stellah M. (updated)'; replicas 1/2/3 = ['Stellah M. (updated)', 'Stellah M. (updated)', 'Stellah M. (updated)']
+
+[PASS] T2 Single-node failure
+  procedure: Stop node 3; PUT course, GET course, GET student:101
+  expected:  Operations succeed with 2 of 3 nodes
+  actual:    PUT 200 acks=2 unreachable=['http://127.0.0.1:5003']; GET 200 'CSC 411' responses=2; GET student:101 200 'Stellah M. (updated)'
+
+[PASS] T3 Two-node failure
+  procedure: Stop nodes 2 and 3; attempt PUT and GET
+  expected:  Both rejected (HTTP 503): quorum of 2 unavailable
+  actual:    PUT 503 (only 1 node(s) alive; write refused before storing); GET 503 responses=1/2; both answered in 0.01 s
+
+[NOTE] After T3, node 2 restarted. GET course -> 'CSC 411' (the rejected write must NOT appear here)
+
+[PASS] T4 Node recovery
+  procedure: Restart node 2; write 'course' while node 3 is down; restart node 3
+  expected:  Node 3 synchronises and holds the latest value without any client read
+  actual:    write 200 acks=2; node 3 directly after restart: 'CSC 411 Distributed Systems' (version 1796327282850491 = write version 1796327282850491)
+
+[PASS] T5 Data consistency
+  procedure: Update 'balance' three times; compare every replica and a coordinator GET
+  expected:  All replicas hold the same latest version; GET returns 1100
+  actual:    replicas: node1=1100 (v090743), node2=1100 (v090743), node3=1100 (v090743); GET '1100'
+
+[PASS] T6 Network timeout
+  procedure: Make node 2 respond after 5 s; PUT and GET (coordinator timeout 1 s)
+  expected:  Coordinator answers as soon as the 2 fast nodes reply; operations succeed quickly
+  actual:    PUT 200 in 0.010 s, acks=2; GET 200 in 0.005 s
+
+[PASS] T7 Persistent storage
+  procedure: Write 'persist'; stop node 1; restart it with recovery sync disabled; read its local store
+  expected:  Value is still in node 1's SQLite database
+  actual:    node 1 after restart: 'survives restart' found=True
+
+[PASS] T8 Read repair
+  procedure: Write while node 3 is down; restart node 3 without sync; GET the key
+  expected:  GET returns v2 and repairs node 3
+  actual:    node 3 before GET: found=False; GET 200 'v2' repaired=['5003']; node 3 after GET: 'v2'
+
+[PASS] T9 Delete
+  procedure: PUT temp, DELETE temp, GET temp
+  expected:  DELETE succeeds; GET returns 404 on every replica (tombstone)
+  actual:    PUT 200; DELETE 200; GET 404 found=False
+
+[PASS] T10 Response time
+  procedure: 200 PUT + 200 GET with 3 nodes, then with node 3 stopped
+  expected:  All requests complete well within the 1 s timeout
+  actual:    3 nodes: PUT mean 12.1 ms (p95 17.4), GET mean 5.8 ms (p95 7.5); 2 nodes: PUT mean 10.5 ms (p95 13.8), GET mean 5.3 ms (p95 7.0)
+
+============================================================
+10/10 tests passed

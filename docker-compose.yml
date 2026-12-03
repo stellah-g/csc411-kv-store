@@ -1,0 +1,43 @@
+# Replicated key-value store: 3 storage nodes + 1 coordinator, each in its own container.
+#   Start:            docker compose up --build -d
+#   Inject a failure: docker compose stop node3
+#   Recover:          docker compose start node3
+#   Logs:             docker compose logs -f
+#   Remove all:       docker compose down -v
+services:
+  node1:
+    build: .
+    container_name: node1
+    command: python node.py --id 1 --port 5001 --host 0.0.0.0 --data-dir /data
+             --peers http://node2:5002,http://node3:5003
+    volumes: [node1-data:/data]
+    ports: ["5001:5001"]
+
+  node2:
+    build: .
+    container_name: node2
+    command: python node.py --id 2 --port 5002 --host 0.0.0.0 --data-dir /data
+             --peers http://node1:5001,http://node3:5003
+    volumes: [node2-data:/data]
+    ports: ["5002:5002"]
+
+  node3:
+    build: .
+    container_name: node3
+    command: python node.py --id 3 --port 5003 --host 0.0.0.0 --data-dir /data
+             --peers http://node1:5001,http://node2:5002
+    volumes: [node3-data:/data]
+    ports: ["5003:5003"]
+
+  coordinator:
+    build: .
+    container_name: coordinator
+    command: python coordinator.py --port 5000 --host 0.0.0.0
+             --nodes http://node1:5001,http://node2:5002,http://node3:5003
+    ports: ["5000:5000"]
+    depends_on: [node1, node2, node3]
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:
