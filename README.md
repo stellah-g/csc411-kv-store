@@ -134,4 +134,3 @@ See [Final_Report.pdf](Final_Report.pdf) for the full evaluation.
 | Name | Registration number |
 |---|---|
 | Stellah Mukuha | COM/3069/24 |
-| *(add group members)* | |
