@@ -10,7 +10,7 @@ and the store keeps working when any one node fails.
 
 Every component runs in its own Docker container.
 
-![Architecture](docs/architecture.png)
+![Architecture](architecture.png)
 
 ## Features
 
@@ -81,7 +81,7 @@ docker compose down -v            # the tests need ports 5000-5003 to be free
 python test_system.py             # about 30 seconds; ends with "10/10 tests passed"
 ```
 
-Output from the latest run: [docs/test_output.txt](docs/test_output.txt).
+Output from the latest run: [test_output.txt](test_output.txt).
 
 ## Running without Docker
 
@@ -118,7 +118,7 @@ Internal node endpoints (used by the coordinator and peers): `/internal/kv/<key>
 | `client.py` | Command-line client, including `slow`/`fast` failure injection |
 | `test_system.py` | Automated fault-tolerance test suite |
 | `Dockerfile`, `docker-compose.yml` | Container image and the four-container cluster |
-| `docs/Final_Report.pdf` | Full project report: design, testing, evaluation and limitations |
+| `Final_Report.pdf` | Full project report: design, testing, evaluation and limitations |
 
 ## Design notes and limitations
 
@@ -127,7 +127,7 @@ Internal node endpoints (used by the coordinator and peers): `/internal/kv/<key>
 - **Clock-based versions:** these are safe with one coordinator; multiple coordinators would need vector clocks or consensus.
 - **Full replication:** every node stores every key. Consistent hashing would allow partitioning across more nodes.
 
-See [docs/Final_Report.pdf](docs/Final_Report.pdf) for the full evaluation.
+See [Final_Report.pdf](Final_Report.pdf) for the full evaluation.
 
 ## Team
 
